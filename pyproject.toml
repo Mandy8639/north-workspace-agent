@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "north-workspace-agent"
+version = "0.1.0"
+description = "North-style enterprise workspace agent for a fictional regulated bank: governed search, Plan-and-Execute / ReAct planner, exactly three MCP-style tools, a deterministic allow/hold/block gate, two human gates, reuse/extend/build scoping, and a frozen 48-case eval scored on accuracy, safety and latency."
+requires-python = ">=3.11"
+dependencies = ["fastapi", "httpx", "uvicorn"]
+
+[project.optional-dependencies]
+live = ["anthropic>=0.40"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

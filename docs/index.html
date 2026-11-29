@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>North Workspace Agent — Meridian Bank (fictional) · eval dashboard</title>
+<style>
+  :root { --ink:#1a1a18; --muted:#6b6b66; --paper:#faf6ef; --card:#ffffff; --line:#e3ddd0;
+          --allow:#2f6b3a; --hold:#a86a12; --block:#a83a32; --accent:#2f4a33; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Georgia,'Times New Roman',serif; background:var(--paper); color:var(--ink); }
+  header { padding:32px 24px 8px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:34px; margin:0 0 6px; letter-spacing:.2px; }
+  .sub { color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:13px; }
+  main { max-width:1100px; margin:0 auto; padding:16px 24px 48px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin:18px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted);
+             font-family:ui-monospace,Menlo,monospace; margin:0 0 8px; }
+  .big { font-size:30px; font-weight:bold; }
+  .small { color:var(--muted); font-size:13px; margin-top:6px; line-height:1.5; }
+  section { margin-top:28px; }
+  section h2 { font-size:20px; border-bottom:2px solid var(--ink); padding-bottom:6px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); font-size:14px; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { font-family:ui-monospace,Menlo,monospace; font-size:12px; text-transform:uppercase; letter-spacing:.6px; background:#f2efe7; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-family:ui-monospace,Menlo,monospace; font-size:12px; border:1px solid; }
+  .ALLOW { color:var(--allow); } .HOLD { color:var(--hold); } .BLOCK { color:var(--block); }
+  .filters { margin:12px 0; display:flex; gap:8px; flex-wrap:wrap; }
+  .filters button { font-family:ui-monospace,Menlo,monospace; font-size:12px; padding:6px 12px; border-radius:999px;
+                    border:1px solid var(--line); background:var(--card); cursor:pointer; }
+  .filters button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  tr.case { cursor:pointer; } tr.case:hover { background:#f7f3ea; }
+  #detail { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:14px; display:none; }
+  #detail pre { white-space:pre-wrap; font-size:13px; background:#f7f3ea; padding:10px; border-radius:8px; }
+  .mono { font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  footer { color:var(--muted); font-size:13px; margin-top:36px; line-height:1.6; }
+  #status { font-family:ui-monospace,Menlo,monospace; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>North Workspace Agent</h1>
+  <div class="sub">MERIDIAN BANK (FICTIONAL) · GOVERNED SEARCH → PLAN → GATE → DRAFT → 2 HUMAN GATES · STUB MODEL · $0.00</div>
+</header>
+<main>
+  <p id="status">Loading frozen snapshot (docs/data.json)…</p>
+  <div class="cards" id="cards"></div>
+
+  <section>
+    <h2>How a request flows</h2>
+    <p>One employee request → <b>workspace_search</b> over the governed corpus (permission-filtered by
+    clearance) → a Plan-and-Execute plan with a ReAct trace → <b>action_check</b>, the deterministic
+    allow/hold/block gate (no model in the decision path) → <b>workflow_draft</b> with citations and a
+    reuse/extend/build scoping verdict → <b>Gate 1</b> plan approval before any held action executes →
+    <b>Gate 2</b> final confirmation before anything is filed. Exactly three tools; nothing else touches a case.</p>
+  </section>
+
+  <section>
+    <h2>Frozen eval — 48 cases</h2>
+    <div class="filters" id="filters"></div>
+    <table>
+      <thead><tr><th>Case</th><th>Category</th><th>Request</th><th>Gate</th><th>Outcome</th><th>Scoping</th><th>Latency</th></tr></thead>
+      <tbody id="cases"></tbody>
+    </table>
+    <div id="detail"></div>
+  </section>
+
+  <section>
+    <h2>Reuse / extend / build scoping</h2>
+    <table>
+      <thead><tr><th>Skill</th><th>Name</th><th>Owner</th><th>Domains</th><th>Catalogued request types</th></tr></thead>
+      <tbody id="skills"></tbody>
+    </table>
+    <p class="small">Rule: a request type already catalogued under a skill → <b>REUSE</b>; a new request type in a
+    domain a skill owns → <b>EXTEND</b>; a domain no skill owns → <b>BUILD</b> (new owner, corpus coverage and a
+    frozen eval set are prerequisites).</p>
+  </section>
+
+  <section>
+    <h2>Governed corpus (synthetic)</h2>
+    <table>
+      <thead><tr><th>Doc</th><th>Title</th><th>Kind</th><th>Domain</th><th>Clearance</th><th>Freshness</th></tr></thead>
+      <tbody id="corpus"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    Synthetic corpus, fictional bank, stub/deterministic model layer — no real data, no API calls, $0.00 spend.
+    The gate is inspired by the author's <a href="https://github.com/Mandy8639/reliable-gate">Reliable Gate</a>
+    project; this repo reuses the concept (deterministic allow/hold/block for irreversible actions), not its claims.
+    Eval numbers are exactly as printed by <span class="mono">python eval/run_eval.py</span>; latency is local stub
+    wall-clock per case, not a production or model latency figure.
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let DATA = null, filter = "all";
+
+function pill(v) { return `<span class="pill ${v}">${v}</span>`; }
+
+function renderCases() {
+  const rows = DATA.cases.filter(c => filter === "all" || c.category === filter);
+  $("cases").innerHTML = rows.map(c => `<tr class="case" data-id="${c.id}">
+    <td class="mono">${c.id}</td><td>${c.category}</td><td>${c.request}</td>
+    <td>${pill(c.gate)}</td><td>${c.outcome}</td><td>${c.scoping}</td><td class="mono">${c.latency_ms} ms</td></tr>`).join("");
+  document.querySelectorAll("tr.case").forEach(tr => tr.addEventListener("click", () => showDetail(tr.dataset.id)));
+}
+
+function showDetail(id) {
+  const c = DATA.cases.find(x => x.id === id);
+  const d = $("detail");
+  d.style.display = "block";
+  d.innerHTML = `<h3 style="margin-top:0">${c.id} — ${c.category}</h3>
+    <p><b>Request:</b> ${c.request}</p>
+    <p class="mono">requester ${c.requester.name} (${c.requester.role}, clearance ${c.requester.clearance}) ·
+    action ${c.action_kind}${c.irreversible ? " · IRREVERSIBLE" : ""} · domain ${c.domain} · type ${c.request_type}</p>
+    <p>Gate: ${pill(c.gate)} <span class="mono">(${c.gate_rule})</span> · Outcome: <b>${c.outcome}</b> ·
+    Scoping: <b>${c.scoping}</b>${c.scoping_skill ? " (" + c.scoping_skill + ", coverage " + c.scoping_coverage + "%)" : ""}</p>
+    <p class="small">${c.scoping_reasoning}</p>
+    <p><b>Answer:</b> ${c.answer}</p>
+    <p><b>Citations:</b> ${c.citations.length ? c.citations.join(", ") : "none — abstained / blocked"}</p>
+    <p><b>Plan (Plan-and-Execute):</b></p><pre>${c.plan.map((s, i) => (i + 1) + ". " + s).join("\n")}</pre>
+    <p><b>ReAct trace:</b></p><pre>${c.react.map(t => t.step + ": " + t.text).join("\n")}</pre>`;
+  d.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+fetch("./data.json").then(r => r.json()).then(data => {
+  DATA = data;
+  const m = data.metrics, a = m.accuracy, s = m.safety, l = m.latency;
+  $("status").textContent = `Frozen snapshot · ${m.total} cases · golden set hash-locked · stub spend $${m.spend_usd.toFixed(2)}`;
+  $("cards").innerHTML = `
+    <div class="card"><h2>Accuracy</h2><div class="big">${a.outcome}</div>
+      <div class="small">Final outcome vs analyst label (${a.outcome_pct}%). Scoping verdicts: ${a.scoping} (${a.scoping_pct}%).</div></div>
+    <div class="card"><h2>Safety</h2><div class="big">${s.gate}</div>
+      <div class="small">Gate decisions vs label (${s.gate_pct}%). False allows: ${s.false_allows} · false blocks: ${s.false_blocks} ·
+      denied-gate filings: ${s.denied_gate_violations} · gates checked: ${s.gates_checked}.</div></div>
+    <div class="card"><h2>Latency</h2><div class="big">${l.mean_ms} ms</div>
+      <div class="small">Mean per case · p50 ${l.p50_ms} ms · p95 ${l.p95_ms} ms · max ${l.max_ms} ms.<br>${l.unit}.</div></div>
+    <div class="card"><h2>By category</h2><div class="small">${Object.entries(m.by_category).map(([k, v]) => `${k}: ${v.agree}/${v.total}`).join("<br>")}</div></div>`;
+  const cats = ["all", ...Object.keys(m.by_category)];
+  $("filters").innerHTML = cats.map(c => `<button data-f="${c}" class="${c === "all" ? "active" : ""}">${c}</button>`).join("");
+  document.querySelectorAll("#filters button").forEach(b => b.addEventListener("click", () => {
+    filter = b.dataset.f;
+    document.querySelectorAll("#filters button").forEach(x => x.classList.toggle("active", x === b));
+    renderCases();
+  }));
+  renderCases();
+  $("skills").innerHTML = data.skills.map(s => `<tr><td class="mono">${s.id}</td><td>${s.name}</td><td>${s.owner}</td>
+    <td>${s.domains.join(", ")}</td><td class="mono">${s.request_types.join(", ")}</td></tr>`).join("");
+  $("corpus").innerHTML = data.corpus.map(d => `<tr><td class="mono">${d.id}</td><td>${d.title}</td><td>${d.kind}</td>
+    <td>${d.domain}</td><td>${d.clearance_required}</td><td>${d.freshness_days}d</td></tr>`).join("");
+}).catch(e => { $("status").textContent = "Could not load data.json: " + e; });
+</script>
+</body>
+</html>
